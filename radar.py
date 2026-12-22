@@ -260,7 +260,7 @@ def main():
         return
     chat = os.environ.get("TELEGRAM_CHAT_ID")
     if not chat and os.environ.get("GITHUB_ACTIONS"):
-        if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+        if os.environ.get("GITHUB_EVENT_NAME") in ("workflow_dispatch", "push"):
             informar_chat_id()
         return  # agendamento antes da configuração terminar: não faz nada
     chat = os.environ["TELEGRAM_CHAT_ID"]
@@ -268,7 +268,7 @@ def main():
     db = abrir_banco(BANCO)
     enviar = lambda m: telegram("sendMessage", chat_id=chat, text=m, parse_mode="HTML")
     if "--uma-vez" in sys.argv:  # modo GitHub Actions
-        if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+        if os.environ.get("GITHUB_EVENT_NAME") in ("workflow_dispatch", "push"):
             enviar("✅ Radar ligado.")
         ciclo(db, enviar)
         return
