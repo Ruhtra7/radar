@@ -226,6 +226,17 @@ def telegram(metodo, **params):
         raise RuntimeError(f"Telegram {metodo} falhou: {type(e).__name__} {getattr(e, 'code', '')}") from None
 
 
+def informar_chat_id():
+    """Primeira configuração: manda ao dono o ID do chat, sem expô-lo no log público."""
+    chats = {u["message"]["chat"]["id"] for u in telegram("getUpdates")["result"]
+             if u.get("message", {}).get("chat", {}).get("type") == "private"}
+    if len(chats) != 1:
+        sys.exit("Mande 'oi' ao seu bot no Telegram (só você) e rode de novo.")
+    chat = chats.pop()
+    telegram("sendMessage", chat_id=chat,
+             text=f"Seu ID é {chat}\nCrie o secret TELEGRAM_CHAT_ID no GitHub com esse número.")
+
+
 def ciclo(db, enviar):
     agora = datetime.now(timezone.utc).timestamp()
     fila = alertas_precos(db, agora) + alertas_noticias(db, agora)
@@ -247,6 +258,11 @@ def main():
     if "--teste" in sys.argv:
         ciclo(abrir_banco(":memory:"), lambda m: print(m, "\n"))
         return
+    chat = os.environ.get("TELEGRAM_CHAT_ID")
+    if not chat and os.environ.get("GITHUB_ACTIONS"):
+        if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+            informar_chat_id()
+        return  # agendamento antes da configuração terminar: não faz nada
     chat = os.environ["TELEGRAM_CHAT_ID"]
     os.environ["TELEGRAM_TOKEN"]
     db = abrir_banco(BANCO)
