@@ -228,8 +228,11 @@ def telegram(metodo, **params):
 
 def informar_chat_id():
     """Primeira configuração: manda ao dono o ID do chat, sem expô-lo no log público."""
-    chats = {u["message"]["chat"]["id"] for u in telegram("getUpdates")["result"]
+    bot = telegram("getMe")["result"]["username"]
+    updates = telegram("getUpdates")["result"]
+    chats = {u["message"]["chat"]["id"] for u in updates
              if u.get("message", {}).get("chat", {}).get("type") == "private"}
+    print(f"Bot do token: @{bot} | atualizações: {len(updates)} | conversas privadas: {len(chats)}")
     if len(chats) != 1:
         sys.exit("Mande 'oi' ao seu bot no Telegram (só você) e rode de novo.")
     chat = chats.pop()
